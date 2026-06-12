@@ -1,0 +1,142 @@
+/* ============================================================
+   干樂仔 KAN-LO̍K-Á — Design Tokens v1.0
+   來源：Figma「陀螺Go」Page 1（572 nodes 實際用色統計）
+   正規化決策見各段註解；★ = 與 Figma 原始值不同，已收斂
+   ============================================================ */
+
+:root {
+
+  /* ---------- 色彩原始值（Primitives） ---------- */
+
+  /* 底色層 */
+  --klk-black:        #0d0d10;  /* 最深底，HUD overlay 背景 */
+  --klk-charcoal:     #1a1a1e;  /* 主背景 */
+  --klk-iron-1:       #2a2a30;  /* 鍛鐵面 1（卡片、casing） */
+  --klk-iron-2:       #333338;  /* 鍛鐵面 2（HUD bar） */
+  --klk-iron-3:       #44444f;  /* 鍛鐵面 3（meter track）★ 收斂 #444449/#4a4a4f */
+
+  /* 陣營：硃紅（P1） */
+  --klk-vermilion:        #d7402b;  /* 基準（btn-primary） */
+  --klk-vermilion-bright: #ff6b50;  /* meter 漸層亮端 */
+  --klk-vermilion-deep:   #c82020;  /* splatter / 重音 */
+  /* ★ #d94030、#d9402b 視為漂移，一律收斂回 #d7402b */
+
+  /* 陣營：靛青（P2） */
+  --klk-indigo:        #2b4b8c;  /* 基準 */
+  --klk-indigo-bright: #5b8fe8;  /* meter 漸層亮端 */
+  --klk-indigo-mid:    #2b5fa8;  /* glow / meter 漸層起點 */
+
+  /* 金（品牌強調 + 勝利） */
+  --klk-gold:        #c9a227;  /* 基準（logo、邊框） */
+  --klk-gold-soft:   #c8a84b;  /* glow 用柔金 */
+  --klk-gold-bright: #ffd700;  /* 高光、勝利 */
+  --klk-gold-pale:   #e5d18a;  /* logo 漸層亮端 */
+
+  /* 力道計量（火焰段） */
+  --klk-flame-1: #ff8a00;
+  --klk-flame-2: #f5a623;
+  --klk-flame-3: #ffd700;
+  --klk-flame-4: #fff0a0;  /* perfect 白熱端 */
+
+  /* 文字灰階 */
+  --klk-white:    #ffffff;
+  --klk-gray-1:   #9999a1;  /* 次要標籤（屬性名） */
+  --klk-gray-2:   #888888;  /* 弱化說明 */
+  --klk-gray-3:   #555555;  /* 禁用 / COOLDOWN */
+
+  /* ---------- 語意別名（Semantic） ---------- */
+
+  --color-bg:            var(--klk-charcoal);
+  --color-bg-deep:       var(--klk-black);
+  --color-surface:       var(--klk-iron-1);
+  --color-surface-hud:   var(--klk-iron-2);
+  --color-track:         var(--klk-iron-3);
+  --color-border-subtle: rgb(255 255 255 / 0.08);   /* steel-casing 描邊 */
+  --color-border-input:  rgb(255 255 255 / 0.20);
+
+  --color-text:          var(--klk-white);
+  --color-text-secondary:var(--klk-gray-1);
+  --color-text-muted:    var(--klk-gray-2);
+  --color-text-disabled: var(--klk-gray-3);
+
+  --color-brand:         var(--klk-gold);
+  --color-primary:       var(--klk-vermilion);     /* 主 CTA */
+  --color-p1:            var(--klk-vermilion);
+  --color-p2:            var(--klk-indigo);
+  --color-danger:        #ff5240;                  /* 出界距離標籤 */
+  --color-victory:       var(--klk-gold-bright);
+
+  /* ---------- 漸層（Gradients） ---------- */
+
+  --grad-logo:       linear-gradient(180deg, var(--klk-gold-pale), var(--klk-gold));
+  --grad-steel:      linear-gradient(160deg, var(--klk-charcoal), var(--klk-iron-1));
+  --grad-meter-p1:   linear-gradient(90deg, var(--klk-vermilion), var(--klk-vermilion-bright));
+  --grad-meter-p2:   linear-gradient(90deg, var(--klk-indigo-mid), var(--klk-indigo-bright));
+  --grad-power:      linear-gradient(0deg, var(--klk-flame-1), var(--klk-flame-2), var(--klk-flame-3));
+  --grad-power-perfect: linear-gradient(0deg, var(--klk-flame-2), var(--klk-flame-3), var(--klk-flame-4));
+  --grad-mosaic:     linear-gradient(90deg, var(--klk-vermilion), var(--klk-gold), var(--klk-indigo));
+  /* 剪黏馬賽克飾條（畫面頂緣那條） */
+
+  /* ---------- 字體（Typography） ---------- */
+
+  /* ★ Figma 用 Outfit/Inter 排中文是靠系統 fallback，
+     Web 實作需明確配對 CJK 字體；中文黑體選 Noto Sans TC 900 對齊機甲感 */
+  --font-display: "Outfit", "Noto Sans TC", sans-serif;       /* 標題/按鈕/大數字 */
+  --font-ui:      "Inter", "Noto Sans TC", sans-serif;        /* 內文/HUD 小字 */
+  --font-serif:   "Young Serif", serif;                       /* 限定：台羅 logo、房號 */
+
+  /* 字級階（取統計眾數收斂） */
+  --text-hero:    64px;   /* 勝利 / 倒數數字（倒數可放大至 120px） */
+  --text-logo:    48px;   /* 干樂仔 */
+  --text-room:    56px;   /* 房號（Young Serif） */
+  --text-h1:      28px;   /* 力道 92% 等主數據 */
+  --text-h2:      22px;   /* 頁面標題 / 2.4m */
+  --text-h3:      18px;   /* 按鈕 / 充能！ */
+  --text-body:    16px;
+  --text-sm:      14px;
+  --text-caption: 11px;   /* HUD 標籤（力道/角度/旋勁） */
+  --text-micro:   9px;    /* DIST / RPM 等英文小標 */
+
+  /* 字重語意 */
+  --weight-black:    900;  /* Outfit Black：logo、勝利、印章字 */
+  --weight-extrabold:800;  /* 數據、VS、充能 */
+  --weight-bold:     700;
+  --weight-semibold: 600;
+  --weight-regular:  400;
+
+  /* ---------- 圓角（Radius） ---------- */
+
+  --radius-xs:   4px;    /* 主按鈕（硬朗機甲感，刻意小圓角） */
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   12px;   /* 卡片 */
+  --radius-xl:   18px;   /* 力道計量條外框 */
+  --radius-2xl:  24px;   /* steel-casing */
+  --radius-pill: 999px;  /* 充能膠囊按鈕 */
+
+  /* ---------- 陰影與光暈（Elevation / Glow） ---------- */
+
+  --shadow-card:   0 8px 22px rgb(0 0 0 / 0.40);
+  --shadow-btn:    0 4px 8px rgb(0 0 0 / 0.50);
+  /* 鍛鐵立體感：上緣白內陰影 + 下緣黑內陰影成對使用 */
+  --inset-steel:   inset 0 1px 2px rgb(255 255 255 / 0.07),
+                   inset 0 -1px 2px rgb(0 0 0 / 0.50);
+
+  --glow-gold:     0 0 12px var(--klk-gold-soft),
+                   0 0 24px rgb(200 168 75 / 0.40),
+                   0 0 40px rgb(200 168 75 / 0.10);   /* 充能就緒 */
+  --glow-p1:       0 0 12px rgb(215 64 43 / 0.70);     /* 出界 chevron */
+  --glow-p2:       0 0 15px rgb(43 75 140 / 0.70);
+  --glow-flame:    0 0 18px rgb(245 166 35 / 0.40);    /* 力道計 overshoot */
+  --glow-victory:  0 0 20px var(--klk-gold);
+
+  /* ---------- 間距（Spacing，4px 基準） ---------- */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-page: 24px;   /* 頁面左右留白 */
+}
