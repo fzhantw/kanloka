@@ -1,0 +1,317 @@
+/* 干樂仔 SWING LAB — debug 頁樣式，全部吃 tokens.css 的 variables */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-page) calc(var(--space-8) * 2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mosaic-strip {
+  height: 4px;
+  background: var(--grad-mosaic);
+}
+
+header.lab-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.lab-header .logo {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--text-h2);
+  background: var(--grad-logo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lab-header .sub {
+  font-size: var(--text-micro);
+  letter-spacing: 0.2em;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.card {
+  background: var(--grad-steel);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card), var(--inset-steel);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+button {
+  font-family: var(--font-display);
+  font-weight: var(--weight-extrabold);
+  font-size: var(--text-h3);
+  color: var(--color-text);
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: var(--space-3) var(--space-6);
+  box-shadow: var(--shadow-btn), var(--inset-steel);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  background: var(--color-track);
+  color: var(--color-text-disabled);
+  box-shadow: none;
+  cursor: default;
+}
+
+button.secondary {
+  background: var(--color-surface-hud);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2) var(--space-4);
+}
+
+button.danger {
+  background: transparent;
+  border: 1px solid var(--klk-vermilion-deep);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2) var(--space-4);
+  box-shadow: none;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.status-row .pill {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+  color: var(--color-text-secondary);
+}
+
+.pill.granted {
+  background: var(--klk-indigo);
+  color: var(--color-text);
+}
+
+.pill.denied {
+  background: var(--klk-vermilion-deep);
+  color: var(--color-text);
+}
+
+.hz {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-weight: var(--weight-extrabold);
+  color: var(--color-text);
+}
+
+canvas.chart {
+  width: 100%;
+  height: 160px;
+  display: block;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-subtle);
+}
+
+canvas.histogram {
+  width: 100%;
+  height: 140px;
+  display: block;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+.legend .key::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+
+.legend .key.accel::before {
+  background: var(--klk-vermilion-bright);
+}
+
+.legend .key.rot::before {
+  background: var(--klk-indigo-bright);
+}
+
+/* 甩動流程 */
+.swing-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 120px;
+  justify-content: center;
+}
+
+.countdown {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--text-hero);
+  line-height: 1;
+  color: var(--color-brand);
+  text-shadow: var(--glow-gold);
+}
+
+.countdown.swing-now {
+  color: var(--klk-flame-3);
+  font-size: var(--text-logo);
+  text-shadow: var(--glow-flame);
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.metric {
+  background: var(--color-surface-hud);
+  border-radius: var(--radius-md);
+  box-shadow: var(--inset-steel);
+  padding: var(--space-2) var(--space-3);
+  text-align: center;
+}
+
+.metric .label {
+  font-size: var(--text-micro);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.metric .value {
+  font-family: var(--font-display);
+  font-weight: var(--weight-extrabold);
+  font-size: var(--text-h2);
+  color: var(--color-text);
+}
+
+.metric.normalized .value {
+  color: var(--klk-flame-2);
+}
+
+.invalid-banner {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: var(--weight-extrabold);
+  color: var(--color-danger);
+  border: 1px solid var(--klk-vermilion-deep);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+}
+
+.hint {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+/* 歷史面板 */
+.history-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.table-wrap {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-caption);
+}
+
+th,
+td {
+  padding: var(--space-1) var(--space-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-hud);
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--text-micro);
+}
+
+td {
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+tr.invalid td {
+  color: var(--color-text-disabled);
+}
+
+td.flag {
+  color: var(--color-danger);
+}
