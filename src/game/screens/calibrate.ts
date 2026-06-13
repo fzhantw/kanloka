@@ -7,8 +7,16 @@
 import { needsPermission, requestSensorPermission } from '../../sensor/permission';
 import { sampler, captureSwing, countdown, history } from '../shared';
 import { MIN_HISTORY_FOR_CALIBRATION } from '../../analysis/normalize';
+import { isInAppBrowser } from '../../net/room';
 
 const PRACTICE_HINTS = ['第 1 甩：輕輕甩', '第 2 甩：中等力道', '第 3 甩：全力甩！'];
+
+/** LINE/FB 等 in-app webview 授權失敗時的引導，避免玩家卡死在無回應的按鈕 */
+function deniedMessage(): string {
+  return isInAppBrowser()
+    ? '這個 App 的內建瀏覽器擋住了感測器授權 —— 點右上角選單 → 「用瀏覽器開啟」再試一次'
+    : '授權被拒：請關閉分頁重開，或在 設定 > Safari 重置權限';
+}
 
 export function showCalibrate(root: HTMLElement): Promise<void> {
   return new Promise((resolve) => {
@@ -50,7 +58,7 @@ export function showCalibrate(root: HTMLElement): Promise<void> {
     skipBtn.addEventListener('click', () => {
       requestSensorPermission().then((r) => {
         if (r === 'denied') {
-          permHint.textContent = '授權被拒：請關閉分頁重開，或在設定 > Safari 重置權限';
+          permHint.textContent = deniedMessage();
           return;
         }
         sampler.start();
@@ -62,7 +70,7 @@ export function showCalibrate(root: HTMLElement): Promise<void> {
       // 同一個 gesture tick 內同步呼叫，不能先 await 其他東西
       requestSensorPermission().then(async (r) => {
         if (r === 'denied') {
-          permHint.textContent = '授權被拒：請關閉分頁重開，或在設定 > Safari 重置權限';
+          permHint.textContent = deniedMessage();
           return;
         }
         sampler.start();

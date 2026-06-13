@@ -110,7 +110,9 @@ export function stepBattle(state: BattleState, boosts: BoostInput[], tuning: Tun
   if (state.phase !== 'running') return;
   state.events = [];
 
-  for (const b of boosts) {
+  // 同 tick 事件固定 P0 先套用（lockstep 決勝排序，與訊息到達順序無關）
+  const ordered = [...boosts].sort((a, b) => a.player - b.player);
+  for (const b of ordered) {
     if (b.tick === state.tick) applyBoost(state, b.player, tuning);
   }
 

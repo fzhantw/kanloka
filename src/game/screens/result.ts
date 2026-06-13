@@ -12,23 +12,29 @@ export function showResult(
   root: HTMLElement,
   outcome: BattleOutcome,
   playerPower: number,
+  myIndex: 0 | 1 = 0,
+  secondaryLabel = '更換陀螺',
 ): Promise<ResultChoice> {
   return new Promise((resolve) => {
     const seconds = Math.round(outcome.ticks / TICK_HZ);
     const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
     const ss = String(seconds % 60).padStart(2, '0');
-    const title = outcome.winner === 1 ? '勝利' : outcome.winner === 2 ? '落敗' : '平手';
-    const titleClass = outcome.winner === 1 ? 'win' : outcome.winner === 2 ? 'lose' : 'draw';
-    const how =
-      outcome.winner === 1
-        ? outcome.aiDeadBy === 'ringout'
-          ? '對手 RING OUT'
-          : '對手轉速歸零'
-        : outcome.winner === 2
-          ? outcome.playerDeadBy === 'ringout'
-            ? '你被撞出場外'
-            : '你的轉速歸零'
-          : '雙雙停轉';
+    const myWin = outcome.winner === myIndex + 1;
+    const oppWin = outcome.winner !== 0 && !myWin;
+    // outcome 的 deadBy 是全域 slot；換算成敵我
+    const myDeadBy = myIndex === 0 ? outcome.playerDeadBy : outcome.aiDeadBy;
+    const oppDeadBy = myIndex === 0 ? outcome.aiDeadBy : outcome.playerDeadBy;
+    const title = myWin ? '勝利' : oppWin ? '落敗' : '平手';
+    const titleClass = myWin ? 'win' : oppWin ? 'lose' : 'draw';
+    const how = myWin
+      ? oppDeadBy === 'ringout'
+        ? '對手 RING OUT'
+        : '對手轉速歸零'
+      : oppWin
+        ? myDeadBy === 'ringout'
+          ? '你被撞出場外'
+          : '你的轉速歸零'
+        : '雙雙停轉';
 
     root.innerHTML = `
       <div class="screen result-screen">
@@ -42,7 +48,7 @@ export function showResult(
         </div>
         <div class="screen-footer">
           <button class="btn-primary" data-action="again">再來一場</button>
-          <button class="btn-secondary" data-action="change">更換陀螺</button>
+          <button class="btn-secondary" data-action="change">${secondaryLabel}</button>
         </div>
       </div>
     `;

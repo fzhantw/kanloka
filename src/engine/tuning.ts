@@ -57,6 +57,8 @@ export interface Tuning {
   boostRestoreFrac: number; // 回復 spinMax 的比例
   boostAttackBonus: number; // 充能期間攻擊倍率
   boostDurationTicks: number;
+  // --- 網路（M3 lockstep） ---
+  netHorizonTicks: number; // 本地模擬不得超前對方最後 ack 的 tick 數；boost 也排程在 +HORIZON
   // --- 類型 / AI ---
   types: Record<TopTypeKey, TopTypeTuning>;
   ai: Record<'easy' | 'normal' | 'hard', AiDifficultyTuning>;
@@ -85,6 +87,8 @@ export function defaultTuning(): Tuning {
     boostRestoreFrac: 0.18,
     boostAttackBonus: 1.6,
     boostDurationTicks: 4 * 60,
+
+    netHorizonTicks: 45,
 
     types: {
       attack: {

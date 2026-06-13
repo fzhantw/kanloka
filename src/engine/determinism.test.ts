@@ -74,6 +74,21 @@ describe('確定性模擬', () => {
     }
   });
 
+  test('雙方同場 boost（含同 tick、不同到達順序）兩端結果一致', () => {
+    // 模擬 M3 雙端：各自收到的 boost 陣列順序不同，checksum 必須仍逐 tick 相等
+    const sideA: BoostInput[] = [
+      { tick: 200, player: 0 },
+      { tick: 200, player: 1 },
+      { tick: 500, player: 1 },
+    ];
+    const sideB: BoostInput[] = [
+      { tick: 200, player: 1 },
+      { tick: 200, player: 0 },
+      { tick: 500, player: 1 },
+    ];
+    expect(runScripted(sideB, 1500)).toEqual(runScripted(sideA, 1500));
+  });
+
   test('戰鬥會正常結束且有勝負', () => {
     const tuning = defaultTuning();
     const state = createBattle(P0, P1, tuning);

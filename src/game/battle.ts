@@ -1,7 +1,10 @@
 /**
  * S6 戰鬥畫面：固定 60Hz logic（FixedTimestep）+ rAF 插值渲染。
- * AI 充能由 seeded rng 決定；玩家充能 = 戰鬥中再甩一次（每場限一次）。
- * 重播：同 BattleConfig（含 seed）重跑，調手感不用重甩。
+ *
+ * 單機：AI 充能由 seeded rng 決定；重播 = 同 BattleConfig 重跑。
+ * 雙人（remote）：lockstep —— 本地模擬不得超前對方最後 ack + HORIZON，
+ * 超前就暫停（薄提示「對手訊號...」，超過 5 秒視為斷線轉 free-run）；
+ * boost 排程在 當前 tick + HORIZON，雙方同 tick 套用。
  */
 
 import { FixedTimestep } from '../engine/fixed';
@@ -9,16 +12,18 @@ import { mulberry32 } from '../engine/rng';
 import {
   createBattle,
   stepBattle,
+  checksum,
   type BattleState,
   type BoostInput,
   type LaunchParams,
 } from '../engine/state';
 import { aiWantsBoost } from '../engine/ai';
-import { tuning, type Tuning } from '../engine/tuning';
+import { tuning } from '../engine/tuning';
 import { BattleRenderer } from './render';
 import { BattleHud } from './hud';
 import { captureSwing } from './shared';
 import type { DebugPanel } from './debug-panel';
+import type { RoomClient } from '../net/room';
 
 export interface BattleConfig {
   seed: number;
@@ -27,27 +32,46 @@ export interface BattleConfig {
   aiLevel: 'easy' | 'normal' | 'hard';
 }
 
+export interface RemoteOptions {
+  room: RoomClient;
+  /** 自己在模擬中的全域 slot（模擬座標系不翻轉，只翻渲染） */
+  myIndex: 0 | 1;
+}
+
 export interface BattleOutcome {
-  /** 0 平手 / 1 玩家勝 / 2 AI 勝 */
+  /** 0 平手 / 1 P0 勝 / 2 P1 勝（全域 slot，顯示端再換算敵我） */
   winner: 0 | 1 | 2;
   ticks: number;
   collisions: number;
   maxImpact: number;
+  checksum: number;
   playerDeadBy: 'spin' | 'ringout' | null;
   aiDeadBy: 'spin' | 'ringout' | null;
 }
+
+const STALL_DISCONNECT_MS = 5000;
+const ACK_INTERVAL_MS = 250;
 
 export function runBattle(
   root: HTMLElement,
   cfg: BattleConfig,
   debugPanel: DebugPanel | null,
+  remote?: RemoteOptions,
 ): Promise<BattleOutcome> {
   return new Promise((resolve) => {
-    root.innerHTML = `<div class="battle-screen"><canvas class="battle-canvas"></canvas></div>`;
+    root.innerHTML = `
+      <div class="battle-screen">
+        <canvas class="battle-canvas"></canvas>
+        <div class="stall-hint" hidden>對手訊號...</div>
+      </div>`;
     const screen = root.querySelector<HTMLElement>('.battle-screen')!;
     const canvas = root.querySelector<HTMLCanvasElement>('.battle-canvas')!;
+    const stallHint = root.querySelector<HTMLElement>('.stall-hint')!;
     const renderer = new BattleRenderer(canvas);
+    renderer.flipped = remote?.myIndex === 1;
     const hud = new BattleHud(screen);
+    const myIndex: 0 | 1 = remote?.myIndex ?? 0;
+    const oppIndex: 0 | 1 = myIndex === 0 ? 1 : 0;
 
     let state: BattleState;
     let aiRng: () => number;
@@ -58,10 +82,14 @@ export function runBattle(
     let endedAt = 0;
     const loop = new FixedTimestep();
 
+    // --- lockstep 狀態（單機不 gating，這些不會被讀到） ---
+    let oppAckTick = 0;
+    let peerGone = false;
+    let stalledSince = 0;
+
     function start(): void {
       screen.querySelectorAll('.end-stamp').forEach((el) => el.remove());
       endedAt = 0;
-      // AI 行為 rng 與 launch 參數的 rng 分流（seed+1），launch 已在 cfg 內定案
       aiRng = mulberry32((cfg.seed + 1) >>> 0);
       state = createBattle(cfg.p0, cfg.p1, tuning);
       renderer.topTypes = [cfg.p0.type, cfg.p1.type];
@@ -75,6 +103,23 @@ export function runBattle(
     }
     start();
 
+    let offRoom: (() => void) | null = null;
+    let ackTimer: ReturnType<typeof setInterval> | null = null;
+    if (remote) {
+      offRoom = remote.room.onMessage((msg) => {
+        if (msg.t === 'opponentBoost') {
+          pendingBoosts.push({ tick: msg.tick, player: oppIndex });
+        } else if (msg.t === 'opponentAck') {
+          if (msg.tick > oppAckTick) oppAckTick = msg.tick;
+        } else if (msg.t === 'peerLeft') {
+          peerGone = true; // spec §6：輸入已交換，本地跑完即可
+        }
+      });
+      ackTimer = setInterval(() => {
+        if (state.phase === 'running') remote.room.send({ t: 'ack', tick: state.tick });
+      }, ACK_INTERVAL_MS);
+    }
+
     hud.onBoost(() => {
       if (playerBoostState !== 'ready' || state.phase !== 'running') return;
       playerBoostState = 'detecting';
@@ -82,7 +127,10 @@ export function runBattle(
       captureSwing().then((swing) => {
         if (state.phase !== 'running') return;
         if (swing.valid) {
-          pendingBoosts.push({ tick: state.tick, player: 0 });
+          // 雙人：排程在 +HORIZON 讓對方來得及收到同一 tick；單機立即
+          const at = remote ? state.tick + tuning.netHorizonTicks : state.tick;
+          pendingBoosts.push({ tick: at, player: myIndex });
+          remote?.room.send({ t: 'boost', tick: at });
           playerBoostState = 'used';
           hud.setBoost('used');
         } else {
@@ -95,7 +143,7 @@ export function runBattle(
       });
     });
 
-    if (debugPanel) {
+    if (debugPanel && !remote) {
       debugPanel.onReplay = () => start();
     }
 
@@ -105,12 +153,20 @@ export function runBattle(
     function frame(now: number): void {
       const dt = now - last;
       last = now;
+      let stalledThisFrame = false;
 
       const alpha = loop.advance(dt, () => {
         if (state.phase !== 'running') return;
-        const diff = (tuning as Tuning).ai[cfg.aiLevel];
-        if (aiWantsBoost(state, 1, diff, aiRng)) {
-          pendingBoosts.push({ tick: state.tick, player: 1 });
+        // lockstep gate：不得超前對方 ack + HORIZON
+        if (remote && !peerGone && state.tick >= oppAckTick + tuning.netHorizonTicks) {
+          stalledThisFrame = true;
+          return; // 丟棄這個 tick 的時間，等 ack 進來
+        }
+        if (!remote) {
+          const diff = tuning.ai[cfg.aiLevel];
+          if (aiWantsBoost(state, 1, diff, aiRng)) {
+            pendingBoosts.push({ tick: state.tick, player: 1 });
+          }
         }
         const dueBoosts = pendingBoosts.filter((b) => b.tick === state.tick);
         stepBattle(state, dueBoosts, tuning);
@@ -124,6 +180,18 @@ export function runBattle(
         debugPanel?.record(state);
       });
 
+      if (stalledThisFrame) {
+        if (!stalledSince) stalledSince = now;
+        stallHint.hidden = now - stalledSince < 400; // 短暫抖動不閃提示
+        if (now - stalledSince > STALL_DISCONNECT_MS) {
+          peerGone = true; // 視為斷線，free-run 跑完
+          stallHint.hidden = true;
+        }
+      } else {
+        stalledSince = 0;
+        stallHint.hidden = true;
+      }
+
       renderer.draw(state, state.phase === 'running' ? alpha : 1, now);
       hud.update(state);
       debugPanel?.drawChart();
@@ -133,16 +201,18 @@ export function runBattle(
           endedAt = now;
           showEndStamp(screen, state);
         }
-        // 結束畫面停留 2.2 秒（給「轉速歸零 / RING OUT」印章戲劇時間）
         if (now - endedAt > 2200) {
           cancelAnimationFrame(raf);
           hud.destroy();
+          offRoom?.();
+          if (ackTimer) clearInterval(ackTimer);
           if (debugPanel) debugPanel.onReplay = null;
           resolve({
             winner: state.winner === -1 ? 0 : state.winner,
             ticks: state.tick,
             collisions,
             maxImpact,
+            checksum: checksum(state),
             playerDeadBy: state.tops[0].deadBy,
             aiDeadBy: state.tops[1].deadBy,
           });

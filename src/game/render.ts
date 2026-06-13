@@ -46,6 +46,8 @@ export class BattleRenderer {
     'attack',
     'attack',
   ];
+  /** 雙人模式 youAre=1 時翻轉視角：模擬座標不變，僅渲染旋轉 180°，自己永遠從下方入場 */
+  flipped = false;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -73,11 +75,11 @@ export class BattleRenderer {
   }
 
   private sx(x: number): number {
-    return this.w / 2 + x * this.scale;
+    return this.w / 2 + (this.flipped ? -x : x) * this.scale;
   }
 
   private sy(y: number): number {
-    return this.h / 2 + y * this.scale;
+    return this.h / 2 + (this.flipped ? -y : y) * this.scale;
   }
 
   draw(state: BattleState, alpha: number, now: number): void {
