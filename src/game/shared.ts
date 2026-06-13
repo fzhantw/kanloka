@@ -9,6 +9,7 @@ import { computeMetrics } from '../analysis/metrics';
 import { normalizeSwing } from '../analysis/normalize';
 import { SwingHistory, makeSampleSlice } from '../store/history';
 import { BattleAudio } from './audio';
+import { getSettings } from './settings';
 
 export const sampler = new Sampler();
 /** 與 Swing Lab 同一個 storage key —— Lab 累積的歷史就是遊戲的個人校準 */
@@ -60,10 +61,13 @@ export function captureSwing(): Promise<CapturedSwing> {
         peakDurationMs: d.peakEnd - d.peakStart,
         samples: makeSampleSlice(d.samples, d.peakStart, d.peakEnd),
       });
+      // 靈敏度只套在「用於入場」的輸出，不動歷史記錄的正規化值
+      const sens = getSettings().sensitivity;
+      const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
       resolve({
         valid: d.valid,
-        power: n.power,
-        twist: n.twist,
+        power: clamp01(n.power * sens),
+        twist: clamp01(n.twist * sens),
         angle: m.angle,
         powerRaw: m.powerRaw,
         twistRaw: m.twistRaw,

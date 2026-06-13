@@ -19,7 +19,9 @@ import { showRoom } from './screens/room';
 import { runBattle, type BattleConfig, type BattleOutcome } from './battle';
 import { DebugPanel } from './debug-panel';
 import { isDebug } from './shared';
+import { isDesktop, showDesktopQR } from './screens/desktop';
 import { RoomClient } from '../net/room';
+import { reportDesync } from '../monitor';
 
 const AI_LEVEL = 'normal';
 
@@ -45,12 +47,19 @@ function replayRequested(panel: DebugPanel | null): Promise<'replay'> {
 }
 
 export async function runGame(root: HTMLElement): Promise<void> {
+  // 桌機（無觸控）顯示 QR 引導用手機開；?debug=1 例外，給調校用
+  if (isDesktop() && !isDebug) {
+    showDesktopQR(root);
+    return;
+  }
+
   const debugPanel = isDebug ? new DebugPanel() : null;
 
   for (;;) {
     const choice = await showHome(root);
     if (choice.mode === 'settings') {
-      await showSettings(root);
+      const action = await showSettings(root);
+      if (action === 'recalibrate') await showCalibrate(root);
       continue;
     }
     const type = await showSelect(root);
@@ -170,6 +179,9 @@ async function runMultiplayer(
       room.send({ t: 'result', winner: outcome.winner, checksum: outcome.checksum });
       const fin = room.closed ? null : await room.waitFor('final', FINAL_WAIT_MS);
       const desync = fin?.desync ?? false;
+      if (desync) {
+        reportDesync({ seed: cfg.seed, myChecksum: outcome.checksum, myWinner: outcome.winner });
+      }
 
       const next = await showMpResult(root, outcome, cfg, room.youAre, desync);
       if (next === 'leave') return;

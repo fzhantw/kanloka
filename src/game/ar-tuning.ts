@@ -5,11 +5,9 @@
  */
 
 export const arTuning = {
-  /** yaw 偏移 → viewport 平移：每度多少像素（站立左右轉手機） */
-  panPxPerDeg: 8,
-  /** viewport 平移的每 frame lerp 係數（越小越平滑、越不跟手抖） */
-  panLerp: 0.15,
-  /** 單側平移上限，以 viewport 半寬為單位（世界是 3×，留些餘裕看到出界陀螺） */
+  /** viewport 拖曳平移的每 frame lerp 係數（越小越平滑） */
+  panLerp: 0.22,
+  /** 單側平移上限，以 viewport 半寬為單位（世界是 3×，留餘裕看到出界陀螺） */
   panMaxUnits: 2.0,
 
   // --- 音效（Web Audio 合成，無音檔） ---

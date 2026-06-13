@@ -1,0 +1,17 @@
+{
+  "name": "鬥干樂 tàu-kan-lo̍k",
+  "short_name": "鬥干樂",
+  "description": "甩手機，打陀螺。開連結就能玩的雙人戰鬥陀螺。",
+  "lang": "zh-Hant-TW",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0d10",
+  "theme_color": "#0d0d10",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

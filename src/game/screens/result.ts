@@ -5,6 +5,7 @@
 
 import { TICK_HZ } from '../../engine/fixed';
 import type { BattleOutcome } from '../battle';
+import { shareCard } from '../share-card';
 
 export type ResultChoice = 'again' | 'change';
 
@@ -52,6 +53,7 @@ export function showResult(
         <div class="screen-footer">
           <button class="btn-primary" data-action="again">再來一場</button>
           <button class="btn-secondary" data-action="change">${secondaryLabel}</button>
+          <button class="btn-ghost" data-action="share">分享戰績</button>
         </div>
       </div>
     `;
@@ -59,5 +61,8 @@ export function showResult(
     root
       .querySelector('[data-action="change"]')!
       .addEventListener('click', () => resolve('change'));
+    root.querySelector('[data-action="share"]')!.addEventListener('click', () => {
+      void shareCard(outcome, playerPower, myIndex);
+    });
   });
 }

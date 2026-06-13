@@ -13,9 +13,21 @@ const PRACTICE_HINTS = ['第 1 甩：輕輕甩', '第 2 甩：中等力道', '�
 
 /** LINE/FB 等 in-app webview 授權失敗時的引導，避免玩家卡死在無回應的按鈕 */
 function deniedMessage(): string {
-  return isInAppBrowser()
-    ? '這個 App 的內建瀏覽器擋住了感測器授權 —— 點右上角選單 → 「用瀏覽器開啟」再試一次'
-    : '授權被拒：請關閉分頁重開，或在 設定 > Safari 重置權限';
+  if (isInAppBrowser()) {
+    return (
+      '這個 App 的內建瀏覽器擋住了動作感測器，請改用系統瀏覽器開啟：\n' +
+      '・LINE：點右下角「≡」→「在預設瀏覽器開啟」\n' +
+      '・Messenger：點右上角「⋯」→「在瀏覽器開啟」\n' +
+      '開啟後重新點「啟用感測器」即可。'
+    );
+  }
+  return '授權被拒：請關閉分頁重開，或在 設定 > Safari 重置權限';
+}
+
+/** in-app webview 的引導要保留換行排版 */
+function applyHint(el: HTMLElement, msg: string): void {
+  el.textContent = msg;
+  el.classList.toggle('guide', isInAppBrowser());
 }
 
 export function showCalibrate(root: HTMLElement): Promise<void> {
@@ -59,7 +71,7 @@ export function showCalibrate(root: HTMLElement): Promise<void> {
       audio.unlock(); // 在 user gesture 內解鎖 iOS AudioContext
       requestSensorPermission().then((r) => {
         if (r === 'denied') {
-          permHint.textContent = deniedMessage();
+          applyHint(permHint, deniedMessage());
           return;
         }
         sampler.start();
@@ -72,7 +84,7 @@ export function showCalibrate(root: HTMLElement): Promise<void> {
       // 同一個 gesture tick 內同步呼叫，不能先 await 其他東西
       requestSensorPermission().then(async (r) => {
         if (r === 'denied') {
-          permHint.textContent = deniedMessage();
+          applyHint(permHint, deniedMessage());
           return;
         }
         sampler.start();

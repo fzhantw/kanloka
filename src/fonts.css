@@ -1,0 +1,43 @@
+/**
+ * 自架字型子集（scripts/build-fonts.mjs 產生）。
+ * 用與 tokens.css 相同的 family 名稱，自動接管所有引用，
+ * 並含台羅聲調符（保留 GPOS mark 疊放）。
+ */
+
+@font-face {
+  font-family: 'Noto Sans TC';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/noto-sans-tc.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+  src: url('/fonts/outfit.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter.woff2') format('woff2');
+}
+
+/* 台羅羅馬字（含聲調符 U+030D）：Gentium Plus，SIL 語言學字型 */
+@font-face {
+  font-family: 'Gentium Plus';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/gentium.woff2') format('woff2');
+}
+
+/* 羅馬拼音原本走 Young Serif（無聲調符），改用含聲符的 Gentium Plus */
+:root {
+  --font-serif: 'Gentium Plus', serif;
+}

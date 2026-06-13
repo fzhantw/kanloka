@@ -1,4 +1,4 @@
-/* 干樂仔 遊戲本體樣式 —— 全部吃 tokens.css variables，結構對齊 Figma */
+/* 鬥干樂 遊戲本體樣式 —— 全部吃 tokens.css variables，結構對齊 Figma */
 
 * {
   box-sizing: border-box;
@@ -757,6 +757,47 @@ body {
   position: relative;
 }
 
+/* ---------- 桌機 QR 引導 ---------- */
+
+.desktop-screen {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-6);
+}
+
+.qr-box {
+  background: #fff;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.qr-box canvas {
+  display: block;
+  width: 240px;
+  height: 240px;
+  image-rendering: pixelated;
+}
+
+.desktop-hint {
+  max-width: 360px;
+  color: var(--color-text-secondary);
+}
+
+.desktop-sub {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* in-app webview 授權引導：保留換行 */
+.perm-hint.guide {
+  white-space: pre-line;
+  text-align: left;
+  line-height: 1.6;
+}
+
 /* ---------- S8 設定 ---------- */
 
 .screen-header.with-back {
@@ -794,6 +835,36 @@ body {
 .setting-row.disabled {
   opacity: 0.5;
   border-left-color: var(--color-track);
+}
+
+.setting-row.column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.setting-row.column .sens-slider {
+  width: 100%;
+}
+
+.sens-val {
+  color: var(--color-brand);
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+}
+
+.setting-row.action {
+  background: transparent;
+  width: 100%;
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.chevron-right {
+  color: var(--color-text-secondary);
+  font-size: var(--text-h3);
 }
 
 .setting-label {

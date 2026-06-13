@@ -70,6 +70,11 @@ export class BattleRenderer {
     this.scale = (Math.min(this.w, this.h) / 2) * 0.92;
   }
 
+  /** 世界 1 單位對應的像素（拖曳平移換算用） */
+  get pxPerUnit(): number {
+    return this.scale;
+  }
+
   /** 收集本 tick 的碰撞事件（battle 迴圈在每次 step 後呼叫） */
   addHits(events: HitEvent[]): void {
     for (const e of events) {

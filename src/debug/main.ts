@@ -4,6 +4,7 @@
  */
 
 import '../../tokens.css';
+import '../fonts.css';
 import './style.css';
 
 import { needsPermission, requestSensorPermission } from '../sensor/permission';
@@ -24,8 +25,8 @@ const COUNTDOWN_SECONDS = 3;
 const app = document.getElementById('app')!;
 app.innerHTML = `
   <header class="lab-header">
-    <span class="logo">干樂仔</span>
-    <span class="sub">KAN-LO̍K-Á · SWING LAB · M1</span>
+    <span class="logo">鬥干樂</span>
+    <span class="sub">tàu-kan-lo̍k · SWING LAB · M1</span>
   </header>
 
   <section class="card" id="perm-card">

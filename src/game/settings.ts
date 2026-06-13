@@ -8,9 +8,11 @@ const KEY = 'klk-settings-v1';
 export interface Settings {
   sound: boolean;
   vibrate: boolean;
+  /** 甩動靈敏度倍率（0.6–1.4），套在正規化後的 power/twist */
+  sensitivity: number;
 }
 
-const DEFAULTS: Settings = { sound: true, vibrate: true };
+const DEFAULTS: Settings = { sound: true, vibrate: true, sensitivity: 1 };
 
 let cache: Settings | null = null;
 

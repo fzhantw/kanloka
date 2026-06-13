@@ -22,7 +22,7 @@ import { tuning } from '../engine/tuning';
 import { BattleRenderer } from './render';
 import { BattleHud } from './hud';
 import { captureSwing, audio } from './shared';
-import { HeadViewport } from './viewport';
+import { TouchViewport } from './viewport';
 import { haptics } from './haptics';
 import type { DebugPanel } from './debug-panel';
 import type { RoomClient } from '../net/room';
@@ -73,7 +73,7 @@ export function runBattle(
     const stallHint = root.querySelector<HTMLElement>('.stall-hint')!;
     const renderer = new BattleRenderer(canvas);
     renderer.flipped = remote?.myIndex === 1;
-    const viewport = new HeadViewport();
+    const viewport = new TouchViewport(canvas, () => renderer.pxPerUnit);
     const hud = new BattleHud(screen);
     const myIndex: 0 | 1 = remote?.myIndex ?? 0;
     const oppIndex: 0 | 1 = myIndex === 0 ? 1 : 0;
@@ -247,6 +247,7 @@ export function runBattle(
         if (now - endedAt > 2200) {
           cancelAnimationFrame(raf);
           hud.destroy();
+          viewport.destroy();
           offRoom?.();
           if (ackTimer) clearInterval(ackTimer);
           if (debugPanel) debugPanel.onReplay = null;

@@ -19,7 +19,8 @@ export function showRoom(
   status: string = '等待對手加入...',
 ): Promise<MatchedInfo> {
   return new Promise((resolve, reject) => {
-    const shareUrl = `${location.origin}${location.pathname}?room=${room.code}`;
+    const shareUrl = `${location.origin}/r/${room.code}`;
+    const inviteText = `來打陀螺！房號 ${room.code} —— 點連結加入，甩手機對戰 🌀`;
     root.innerHTML = `
       <div class="screen room-screen">
         <header class="screen-header"><h2>等待對手</h2></header>
@@ -38,10 +39,10 @@ export function showRoom(
 
     root.querySelector('[data-action="share"]')!.addEventListener('click', () => {
       if (navigator.share) {
-        navigator.share({ title: '干樂仔 對戰邀請', url: shareUrl }).catch(() => {});
+        navigator.share({ title: '鬥干樂 對戰邀請', text: inviteText, url: shareUrl }).catch(() => {});
       } else {
-        navigator.clipboard?.writeText(shareUrl);
-        statusEl.textContent = '連結已複製！';
+        navigator.clipboard?.writeText(`${inviteText}\n${shareUrl}`);
+        statusEl.textContent = '邀請已複製！';
       }
     });
 

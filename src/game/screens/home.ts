@@ -13,10 +13,12 @@ export type HomeChoice =
 
 export function showHome(root: HTMLElement): Promise<HomeChoice> {
   const params = new URLSearchParams(location.search);
-  const roomParam = (params.get('room') ?? '').toUpperCase();
+  // 支援兩種分享連結：/r/CODE（正式短連結）與 ?room=CODE（相容舊格式）
+  const pathMatch = location.pathname.match(/^\/r\/([A-Za-z0-9]{6})\/?$/);
+  const roomParam = (pathMatch?.[1] ?? params.get('room') ?? '').toUpperCase();
   if (isValidRoomCode(roomParam)) {
     // 從分享連結進來：清掉參數避免重整重複觸發，直接走加入流程
-    history.replaceState(null, '', location.pathname + (params.has('debug') ? '?debug=1' : ''));
+    history.replaceState(null, '', '/' + (params.has('debug') ? '?debug=1' : ''));
     return Promise.resolve({ mode: 'join', code: roomParam });
   }
 
@@ -25,8 +27,8 @@ export function showHome(root: HTMLElement): Promise<HomeChoice> {
       <div class="screen home-screen">
         <button class="settings-gear" data-action="settings" aria-label="設定">⚙</button>
         <header class="home-logo">
-          <h1 class="logo-text">干樂仔</h1>
-          <p class="logo-sub">KAN-LO̍K-Á</p>
+          <h1 class="logo-text">鬥干樂</h1>
+          <p class="logo-sub">tàu-kan-lo̍k</p>
         </header>
         <div class="home-emblem">
           <div class="emblem-ring outer"></div>

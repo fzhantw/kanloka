@@ -1,15 +1,17 @@
 /**
- * S8 設定：音效 / 震動開關（localStorage 持久化）。
- * 結構對齊 Figma S8（toggle 列），震動開關在不支援震動的裝置上停用並標註。
- * 重新校準 / 靈敏度為 P2，此處僅放音效與震動兩個 M4 要求接上的開關。
+ * S8 設定：音效 / 震動開關、甩動靈敏度滑桿、重新校準。
+ * 全部 localStorage 持久化；結構對齊 Figma S8。震動在不支援的裝置停用並標註。
+ * 回傳 'recalibrate' 表示玩家要求重跑校準（由 flow 接手），'back' 為返回。
  */
 
 import { getSettings, setSetting } from '../settings';
 
+export type SettingsResult = 'back' | 'recalibrate';
+
 const vibrateSupported =
   typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 
-export function showSettings(root: HTMLElement): Promise<void> {
+export function showSettings(root: HTMLElement): Promise<SettingsResult> {
   return new Promise((resolve) => {
     const s = getSettings();
     root.innerHTML = `
@@ -28,8 +30,16 @@ export function showSettings(root: HTMLElement): Promise<void> {
             <input type="checkbox" class="toggle" data-key="vibrate"
               ${s.vibrate ? 'checked' : ''} ${vibrateSupported ? '' : 'disabled'} />
           </label>
+          <div class="setting-row column">
+            <span class="setting-label">甩動靈敏度 <span class="sens-val">${s.sensitivity.toFixed(2)}×</span></span>
+            <input type="range" class="sens-slider" min="0.6" max="1.4" step="0.05" value="${s.sensitivity}" />
+          </div>
+          <button class="setting-row action" data-action="recalibrate">
+            <span class="setting-label">重新校準</span>
+            <span class="chevron-right">›</span>
+          </button>
         </div>
-        <p class="settings-foot">KAN-LO̍K-Á</p>
+        <p class="settings-foot">tàu-kan-lo̍k</p>
       </div>
     `;
     root.querySelectorAll<HTMLInputElement>('.toggle').forEach((el) => {
@@ -38,6 +48,16 @@ export function showSettings(root: HTMLElement): Promise<void> {
         setSetting(key, el.checked);
       });
     });
-    root.querySelector('[data-action="back"]')!.addEventListener('click', () => resolve());
+    const slider = root.querySelector<HTMLInputElement>('.sens-slider')!;
+    const sensVal = root.querySelector<HTMLElement>('.sens-val')!;
+    slider.addEventListener('input', () => {
+      const v = Number(slider.value);
+      setSetting('sensitivity', v);
+      sensVal.textContent = `${v.toFixed(2)}×`;
+    });
+    root.querySelector('[data-action="back"]')!.addEventListener('click', () => resolve('back'));
+    root
+      .querySelector('[data-action="recalibrate"]')!
+      .addEventListener('click', () => resolve('recalibrate'));
   });
 }
