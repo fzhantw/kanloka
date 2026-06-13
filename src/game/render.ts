@@ -48,6 +48,9 @@ export class BattleRenderer {
   ];
   /** 雙人模式 youAre=1 時翻轉視角：模擬座標不變，僅渲染旋轉 180°，自己永遠從下方入場 */
   flipped = false;
+  /** 轉頭找陀螺的 viewport 平移（世界單位）；battle 每 frame 由 HeadViewport 更新 */
+  panX = 0;
+  panY = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -75,11 +78,13 @@ export class BattleRenderer {
   }
 
   private sx(x: number): number {
-    return this.w / 2 + (this.flipped ? -x : x) * this.scale;
+    const wx = x - this.panX;
+    return this.w / 2 + (this.flipped ? -wx : wx) * this.scale;
   }
 
   private sy(y: number): number {
-    return this.h / 2 + (this.flipped ? -y : y) * this.scale;
+    const wy = y - this.panY;
+    return this.h / 2 + (this.flipped ? -wy : wy) * this.scale;
   }
 
   draw(state: BattleState, alpha: number, now: number): void {

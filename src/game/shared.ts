@@ -8,10 +8,13 @@ import { SwingDetector } from '../sensor/swing';
 import { computeMetrics } from '../analysis/metrics';
 import { normalizeSwing } from '../analysis/normalize';
 import { SwingHistory, makeSampleSlice } from '../store/history';
+import { BattleAudio } from './audio';
 
 export const sampler = new Sampler();
 /** 與 Swing Lab 同一個 storage key —— Lab 累積的歷史就是遊戲的個人校準 */
 export const history = new SwingHistory();
+/** 全 app 單例：iOS 需在 user gesture 內 unlock（calibrate / launch 點擊） */
+export const audio = new BattleAudio();
 
 export const isDebug = new URLSearchParams(location.search).has('debug');
 

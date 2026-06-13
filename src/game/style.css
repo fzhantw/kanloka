@@ -736,6 +736,117 @@ body {
   max-width: 320px;
 }
 
+/* ---------- S1 設定齒輪 ---------- */
+
+.settings-gear {
+  position: absolute;
+  top: calc(var(--space-4) + env(safe-area-inset-top));
+  right: var(--space-page);
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+
+.home-screen {
+  position: relative;
+}
+
+/* ---------- S8 設定 ---------- */
+
+.screen-header.with-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chevron-back {
+  background: transparent;
+  border: none;
+  color: var(--color-text);
+  font-size: var(--text-h1);
+  line-height: 1;
+  padding: 0 var(--space-2) 0 0;
+  cursor: pointer;
+}
+
+.settings-list {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-left: 3px solid var(--color-primary);
+  padding-left: var(--space-4);
+}
+
+.setting-row.disabled {
+  opacity: 0.5;
+  border-left-color: var(--color-track);
+}
+
+.setting-label {
+  font-size: var(--text-body);
+}
+
+/* 機甲感 toggle：用原生 checkbox 改造 */
+.toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 48px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+  box-shadow: var(--inset-steel);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.toggle:checked {
+  background: var(--color-primary);
+}
+
+.toggle:checked::after {
+  transform: translateX(24px);
+  background: var(--color-text);
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.settings-foot {
+  margin-top: auto;
+  text-align: center;
+  font-family: var(--font-serif);
+  color: var(--color-text-muted);
+  letter-spacing: 0.1em;
+}
+
 /* ---------- S1 加入房號列 ---------- */
 
 .join-row {

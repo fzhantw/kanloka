@@ -12,6 +12,7 @@ import type { LaunchParams } from '../engine/state';
 import { showHome, type HomeChoice } from './screens/home';
 import { showSelect } from './screens/select';
 import { showCalibrate } from './screens/calibrate';
+import { showSettings } from './screens/settings';
 import { showLaunch, showLaunchMp, setLaunchStatus } from './screens/launch';
 import { showResult, type ResultChoice } from './screens/result';
 import { showRoom } from './screens/room';
@@ -48,6 +49,10 @@ export async function runGame(root: HTMLElement): Promise<void> {
 
   for (;;) {
     const choice = await showHome(root);
+    if (choice.mode === 'settings') {
+      await showSettings(root);
+      continue;
+    }
     const type = await showSelect(root);
     await showCalibrate(root);
     if (choice.mode === 'single') {

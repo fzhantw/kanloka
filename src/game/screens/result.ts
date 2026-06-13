@@ -45,6 +45,9 @@ export function showResult(
           <div class="stat-line"><span>最大力道</span><strong>${Math.round(playerPower * 100)}%</strong></div>
           <div class="stat-line"><span>碰撞次數</span><strong>${outcome.collisions} 次</strong></div>
           <div class="stat-line"><span>戰鬥時長</span><strong>${mm}:${ss}</strong></div>
+          <div class="stat-line"><span>充能時點</span><strong>${
+            outcome.myBoostTick == null ? '未使用' : `${(outcome.myBoostTick / TICK_HZ).toFixed(1)}s`
+          }</strong></div>
         </div>
         <div class="screen-footer">
           <button class="btn-primary" data-action="again">再來一場</button>

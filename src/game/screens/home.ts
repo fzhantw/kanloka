@@ -8,7 +8,8 @@ import { isValidRoomCode } from '../../../shared/protocol';
 export type HomeChoice =
   | { mode: 'single' }
   | { mode: 'create' }
-  | { mode: 'join'; code: string };
+  | { mode: 'join'; code: string }
+  | { mode: 'settings' };
 
 export function showHome(root: HTMLElement): Promise<HomeChoice> {
   const params = new URLSearchParams(location.search);
@@ -22,6 +23,7 @@ export function showHome(root: HTMLElement): Promise<HomeChoice> {
   return new Promise((resolve) => {
     root.innerHTML = `
       <div class="screen home-screen">
+        <button class="settings-gear" data-action="settings" aria-label="設定">⚙</button>
         <header class="home-logo">
           <h1 class="logo-text">干樂仔</h1>
           <p class="logo-sub">KAN-LO̍K-Á</p>
@@ -42,6 +44,9 @@ export function showHome(root: HTMLElement): Promise<HomeChoice> {
         </div>
       </div>
     `;
+    root.querySelector('[data-action="settings"]')!.addEventListener('click', () =>
+      resolve({ mode: 'settings' }),
+    );
     root.querySelector('[data-action="single"]')!.addEventListener('click', () =>
       resolve({ mode: 'single' }),
     );

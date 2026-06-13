@@ -21,7 +21,9 @@ import { aiWantsBoost } from '../engine/ai';
 import { tuning } from '../engine/tuning';
 import { BattleRenderer } from './render';
 import { BattleHud } from './hud';
-import { captureSwing } from './shared';
+import { captureSwing, audio } from './shared';
+import { HeadViewport } from './viewport';
+import { haptics } from './haptics';
 import type { DebugPanel } from './debug-panel';
 import type { RoomClient } from '../net/room';
 
@@ -47,6 +49,8 @@ export interface BattleOutcome {
   checksum: number;
   playerDeadBy: 'spin' | 'ringout' | null;
   aiDeadBy: 'spin' | 'ringout' | null;
+  /** 我方 boost 使用的 tick（render 層側錄；null = 未使用） */
+  myBoostTick: number | null;
 }
 
 const STALL_DISCONNECT_MS = 5000;
@@ -69,6 +73,7 @@ export function runBattle(
     const stallHint = root.querySelector<HTMLElement>('.stall-hint')!;
     const renderer = new BattleRenderer(canvas);
     renderer.flipped = remote?.myIndex === 1;
+    const viewport = new HeadViewport();
     const hud = new BattleHud(screen);
     const myIndex: 0 | 1 = remote?.myIndex ?? 0;
     const oppIndex: 0 | 1 = myIndex === 0 ? 1 : 0;
@@ -78,8 +83,10 @@ export function runBattle(
     let pendingBoosts: BoostInput[];
     let collisions: number;
     let maxImpact: number;
+    let myBoostTick: number | null;
     let playerBoostState: 'ready' | 'detecting' | 'used';
     let endedAt = 0;
+    let endChordPlayed = false;
     const loop = new FixedTimestep();
 
     // --- lockstep 狀態（單機不 gating，這些不會被讀到） ---
@@ -96,9 +103,13 @@ export function runBattle(
       pendingBoosts = [];
       collisions = 0;
       maxImpact = 0;
+      myBoostTick = null;
       playerBoostState = 'ready';
+      endChordPlayed = false;
       hud.setBoost('ready');
       loop.reset();
+      viewport.reset(); // 鎖定基準朝向（轉頭找陀螺）
+      audio.startBattle();
       debugPanel?.startBattle();
     }
     start();
@@ -109,6 +120,7 @@ export function runBattle(
       offRoom = remote.room.onMessage((msg) => {
         if (msg.t === 'opponentBoost') {
           pendingBoosts.push({ tick: msg.tick, player: oppIndex });
+          audio.boost();
         } else if (msg.t === 'opponentAck') {
           if (msg.tick > oppAckTick) oppAckTick = msg.tick;
         } else if (msg.t === 'peerLeft') {
@@ -131,6 +143,9 @@ export function runBattle(
           const at = remote ? state.tick + tuning.netHorizonTicks : state.tick;
           pendingBoosts.push({ tick: at, player: myIndex });
           remote?.room.send({ t: 'boost', tick: at });
+          myBoostTick = at;
+          audio.boost();
+          haptics.boosted();
           playerBoostState = 'used';
           hud.setBoost('used');
         } else {
@@ -168,6 +183,7 @@ export function runBattle(
             pendingBoosts.push({ tick: state.tick, player: 1 });
           }
         }
+        const aliveBefore = state.tops[0].alive && state.tops[1].alive;
         const dueBoosts = pendingBoosts.filter((b) => b.tick === state.tick);
         stepBattle(state, dueBoosts, tuning);
         if (state.events.length) {
@@ -175,10 +191,24 @@ export function runBattle(
           collisions += state.events.length;
           for (const e of state.events) {
             if (e.impact > maxImpact) maxImpact = e.impact;
+            audio.collision(e.impact, e.x, e.y, viewport.panX, viewport.panY);
+            haptics.hit(e.impact);
           }
+        }
+        // Ring Out 震動（任一方剛剛飛出世界邊界）
+        if (
+          aliveBefore &&
+          (state.tops[0].deadBy === 'ringout' || state.tops[1].deadBy === 'ringout')
+        ) {
+          haptics.ringOut();
         }
         debugPanel?.record(state);
       });
+
+      viewport.update();
+      renderer.panX = viewport.panX;
+      renderer.panY = viewport.panY;
+      audio.update(state.tops, viewport.panX, viewport.panY);
 
       if (stalledThisFrame) {
         if (!stalledSince) stalledSince = now;
@@ -200,6 +230,19 @@ export function runBattle(
         if (!endedAt) {
           endedAt = now;
           showEndStamp(screen, state);
+          if (!endChordPlayed) {
+            endChordPlayed = true;
+            const myWin = state.winner === myIndex + 1;
+            audio.endChord(myWin);
+            if (state.winner === 0) {
+              /* 平手不震 */
+            } else if (myWin) {
+              haptics.win();
+            } else {
+              haptics.lose();
+            }
+            audio.stopBattle();
+          }
         }
         if (now - endedAt > 2200) {
           cancelAnimationFrame(raf);
@@ -215,6 +258,7 @@ export function runBattle(
             checksum: checksum(state),
             playerDeadBy: state.tops[0].deadBy,
             aiDeadBy: state.tops[1].deadBy,
+            myBoostTick,
           });
           return;
         }

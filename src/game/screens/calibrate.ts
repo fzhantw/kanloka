@@ -5,7 +5,7 @@
  */
 
 import { needsPermission, requestSensorPermission } from '../../sensor/permission';
-import { sampler, captureSwing, countdown, history } from '../shared';
+import { sampler, captureSwing, countdown, history, audio } from '../shared';
 import { MIN_HISTORY_FOR_CALIBRATION } from '../../analysis/normalize';
 import { isInAppBrowser } from '../../net/room';
 
@@ -56,6 +56,7 @@ export function showCalibrate(root: HTMLElement): Promise<void> {
 
     // 跳過仍需授權 —— 之後的甩出階段要用感測器
     skipBtn.addEventListener('click', () => {
+      audio.unlock(); // 在 user gesture 內解鎖 iOS AudioContext
       requestSensorPermission().then((r) => {
         if (r === 'denied') {
           permHint.textContent = deniedMessage();
@@ -67,6 +68,7 @@ export function showCalibrate(root: HTMLElement): Promise<void> {
     });
 
     startBtn.addEventListener('click', () => {
+      audio.unlock(); // 在 user gesture 內解鎖 iOS AudioContext
       // 同一個 gesture tick 內同步呼叫，不能先 await 其他東西
       requestSensorPermission().then(async (r) => {
         if (r === 'denied') {
