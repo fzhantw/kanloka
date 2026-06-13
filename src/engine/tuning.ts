@@ -36,7 +36,10 @@ export interface AiDifficultyTuning {
 
 export interface Tuning {
   // --- 場地 / 運動 ---
-  bowlK: number; // 向心加速度 = -bowlK * 離心位置
+  bowlInnerR: number; // 內圈半徑（此距離內向心力恆定且緩）
+  bowlKInner: number; // 內圈向心剛度
+  bowlKOuter: number; // 外圈每單位距離增加的剛度（force ∝ 距離²）
+  bowlMaxAccel: number; // 向心加速度上限：速度超過此能撐住的重擊可飛出界
   dragPerTick: number; // 線性阻尼（每 tick 速度保留 1 - drag）
   restitution: number; // 碰撞彈性係數
   worldHalf: number; // 世界半寬 = viewport 的 3 倍
@@ -66,20 +69,23 @@ export interface Tuning {
 
 export function defaultTuning(): Tuning {
   return {
-    bowlK: 2.0,
-    dragPerTick: 0.0015,
-    restitution: 0.95,
+    bowlInnerR: 0.6,
+    bowlKInner: 1.1,
+    bowlKOuter: 0.9,
+    bowlMaxAccel: 4.7,
+    dragPerTick: 0.0012,
+    restitution: 1.13,
     worldHalf: 3.0,
 
-    spinMin: 420,
-    spinMax: 1000,
+    spinMin: 520,
+    spinMax: 1220,
     powerCurveBias: 0.4,
     launchSpeedMin: 1.0,
     launchSpeedMax: 3.4,
     twistSpiralK: 1.2,
     angleClampDeg: 60,
 
-    collisionDamageK: 12,
+    collisionDamageK: 7.6,
     collisionSelfDamageFrac: 0.2,
     twistAttackK: 0.5,
     maxBattleTicks: 90 * 60,
@@ -96,22 +102,22 @@ export function defaultTuning(): Tuning {
         mass: 1.0,
         radius: 0.13,
         decayPerTick: 0.34,
-        attackFactor: 2.6,
+        attackFactor: 3.15,
         armorFactor: 1.0,
       },
       defense: {
         label: '防禦型',
-        mass: 1.7,
+        mass: 1.5,
         radius: 0.16,
-        decayPerTick: 0.27,
+        decayPerTick: 0.26,
         attackFactor: 0.9,
-        armorFactor: 1.7,
+        armorFactor: 1.6,
       },
       stamina: {
         label: '耐力型',
-        mass: 1.15,
+        mass: 1.3,
         radius: 0.14,
-        decayPerTick: 0.2,
+        decayPerTick: 0.18,
         attackFactor: 0.75,
         armorFactor: 1.15,
       },

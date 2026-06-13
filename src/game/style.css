@@ -556,6 +556,43 @@ body {
   background: var(--grad-meter-p2);
 }
 
+/* 扣血回饋：閃白 + 抖動；大量扣血餘暉延遲消退 */
+.meter-fill.hit {
+  animation: meter-hit 0.18s ease-out;
+}
+
+.meter-fill.hit-big {
+  animation: meter-hit-big 0.5s ease-out;
+}
+
+@keyframes meter-hit {
+  0% {
+    filter: brightness(3);
+    transform: translateX(2px);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+  100% {
+    filter: brightness(1);
+    transform: translateX(0);
+  }
+}
+
+@keyframes meter-hit-big {
+  0% {
+    filter: brightness(4) saturate(2);
+    transform: translateX(3px);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  100% {
+    filter: brightness(1) saturate(1);
+    transform: translateX(0);
+  }
+}
+
 .rpm {
   font-family: var(--font-display);
   font-weight: var(--weight-extrabold);
@@ -1070,6 +1107,26 @@ body {
   height: 90px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm);
+}
+
+.dp-pace {
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-log {
+  white-space: pre-line;
+  font-family: var(--font-ui);
+  font-size: var(--text-micro);
+  color: var(--color-text-secondary);
+  min-height: 1em;
+  line-height: 1.5;
+}
+
+.dp-subhead {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  letter-spacing: 0.1em;
 }
 
 .dp-row {

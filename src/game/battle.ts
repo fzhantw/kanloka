@@ -19,6 +19,7 @@ import {
 } from '../engine/state';
 import { aiWantsBoost } from '../engine/ai';
 import { tuning } from '../engine/tuning';
+import { arTuning } from './ar-tuning';
 import { BattleRenderer } from './render';
 import { BattleHud } from './hud';
 import { captureSwing, audio } from './shared';
@@ -87,6 +88,12 @@ export function runBattle(
     let playerBoostState: 'ready' | 'detecting' | 'used';
     let endedAt = 0;
     let endChordPlayed = false;
+    // 打擊感頓幀：凍結 render 期間把真實 dt 存著（不丟 tick），
+    // 恢復時一次餵回 loop.advance 補跑 —— logic tick 數/順序不變，MP 安全
+    let hitstopFrames = 0;
+    let bankedMs = 0;
+    let lastAlpha = 0;
+    let finishing = false; // 致勝凍結中（慢動作收尾），結束才蓋印章
     const loop = new FixedTimestep();
 
     // --- lockstep 狀態（單機不 gating，這些不會被讀到） ---
@@ -107,6 +114,10 @@ export function runBattle(
       playerBoostState = 'ready';
       endChordPlayed = false;
       hud.setBoost('ready');
+      hitstopFrames = 0;
+      bankedMs = 0;
+      finishing = false;
+      renderer.clearEffects();
       loop.reset();
       viewport.reset(); // 鎖定基準朝向（轉頭找陀螺）
       audio.startBattle();
@@ -170,7 +181,22 @@ export function runBattle(
       last = now;
       let stalledThisFrame = false;
 
-      const alpha = loop.advance(dt, () => {
+      // 頓幀：凍結 render，把 dt 存起來不跑 logic（恢復後一次補回）
+      if (hitstopFrames > 0) {
+        hitstopFrames--;
+        bankedMs += dt;
+        renderer.draw(state, lastAlpha, now); // 持續播火花/震屏，但畫面定格在撞擊瞬間
+        hud.update(state);
+        if (hitstopFrames === 0 && finishing) {
+          finishing = false;
+          endedAt = now; // 慢動作收尾結束 → 蓋印章
+          showEndStamp(screen, state);
+        }
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+
+      const alpha = loop.advance(dt + bankedMs, () => {
         if (state.phase !== 'running') return;
         // lockstep gate：不得超前對方 ack + HORIZON
         if (remote && !peerGone && state.tick >= oppAckTick + tuning.netHorizonTicks) {
@@ -187,23 +213,49 @@ export function runBattle(
         const dueBoosts = pendingBoosts.filter((b) => b.tick === state.tick);
         stepBattle(state, dueBoosts, tuning);
         if (state.events.length) {
-          renderer.addHits(state.events);
+          renderer.addHits(state.events, state);
           collisions += state.events.length;
           for (const e of state.events) {
             if (e.impact > maxImpact) maxImpact = e.impact;
             audio.collision(e.impact, e.x, e.y, viewport.panX, viewport.panY);
             haptics.hit(e.impact);
+            hud.flashDamage(0, e.damageA);
+            hud.flashDamage(1, e.damageB);
+            debugPanel?.logCollision(state.tick, e.impact, e.damageA, e.damageB);
+            // 重擊頓幀（render-only）：強度→凍結 frame 數
+            if (e.impact >= arTuning.punch.hitstopMinImpact) {
+              const f = Math.min(
+                arTuning.punch.hitstopMaxFrames,
+                Math.round((e.impact / 4) * arTuning.punch.hitstopMaxFrames),
+              );
+              if (f > hitstopFrames) hitstopFrames = f;
+            }
           }
         }
-        // Ring Out 震動（任一方剛剛飛出世界邊界）
-        if (
-          aliveBefore &&
-          (state.tops[0].deadBy === 'ringout' || state.tops[1].deadBy === 'ringout')
-        ) {
+        const justEnded = aliveBefore && (!state.tops[0].alive || !state.tops[1].alive);
+        if (justEnded && (state.tops[0].deadBy === 'ringout' || state.tops[1].deadBy === 'ringout')) {
           haptics.ringOut();
+        }
+        // 致勝一擊 → 慢動作收尾凍結（蓋印章前）；音效/震動在此刻播
+        if (justEnded && !endChordPlayed) {
+          endChordPlayed = true;
+          finishing = true;
+          hitstopFrames = arTuning.punch.finishFreezeFrames;
+          const myWin = state.winner === myIndex + 1;
+          audio.endChord(myWin);
+          if (state.winner === 0) {
+            /* 平手不震 */
+          } else if (myWin) {
+            haptics.win();
+          } else {
+            haptics.lose();
+          }
+          audio.stopBattle();
         }
         debugPanel?.record(state);
       });
+      bankedMs = 0;
+      lastAlpha = state.phase === 'running' ? alpha : 1;
 
       viewport.update();
       renderer.panX = viewport.panX;
@@ -226,24 +278,8 @@ export function runBattle(
       hud.update(state);
       debugPanel?.drawChart();
 
-      if (state.phase === 'ended') {
-        if (!endedAt) {
-          endedAt = now;
-          showEndStamp(screen, state);
-          if (!endChordPlayed) {
-            endChordPlayed = true;
-            const myWin = state.winner === myIndex + 1;
-            audio.endChord(myWin);
-            if (state.winner === 0) {
-              /* 平手不震 */
-            } else if (myWin) {
-              haptics.win();
-            } else {
-              haptics.lose();
-            }
-            audio.stopBattle();
-          }
-        }
+      // endedAt 由慢動作收尾結束時設定（見 hitstop 區塊）；finishing 期間先不結算
+      if (state.phase === 'ended' && endedAt && !finishing) {
         if (now - endedAt > 2200) {
           cancelAnimationFrame(raf);
           hud.destroy();

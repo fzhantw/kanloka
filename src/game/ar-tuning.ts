@@ -33,4 +33,24 @@ export const arTuning = {
 
   /** 撞擊強度分級門檻（render 層的 HitEvent.impact） */
   heavyHitImpact: 2.5,
+
+  // --- 打擊感（純渲染，logic 不受影響） ---
+  punch: {
+    /** 頓幀觸發門檻與最大凍結 frame 數（重擊才頓） */
+    hitstopMinImpact: 2.0,
+    hitstopMaxFrames: 5,
+    /** 致勝一擊的結束凍結（frame），當作慢動作收尾 */
+    finishFreezeFrames: 30,
+    /** 震屏：每單位 impact 的位移（px）與彈簧回正係數 */
+    shakePxPerImpact: 7,
+    shakeMaxPx: 26,
+    shakeStiffness: 0.35,
+    shakeDamping: 0.78,
+    /** 粒子上限（iPhone 60fps 保險）；火花壽命 frame */
+    maxSparks: 120,
+    sparkLifeFrames: 16,
+    /** 拖尾：速度→殘影段數的比例與上限 */
+    trailMaxSegments: 4,
+    trailSpeedRef: 3.0,
+  },
 };

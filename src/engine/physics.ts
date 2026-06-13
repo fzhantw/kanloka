@@ -70,9 +70,21 @@ export function integrateTop(t: Top, tuning: Tuning): void {
   t.px = t.x;
   t.py = t.y;
 
-  // 碗型場地：向心加速度與離心距離成正比
-  t.vx += -tuning.bowlK * t.x * TICK_DT;
-  t.vy += -tuning.bowlK * t.y * TICK_DT;
+  // 碗型場地：兩段式向心力。內圈緩（陀螺能在中心區纏鬥不黏死），
+  // 外圈陡——有效剛度隨離中心距離增長（force ∝ 距離² 量級），
+  // 被撞飛後快速殺回中心再撞。但向心加速度有上限：速度夠快的
+  // 重擊能突破上限飛出界（Ring Out）。只用 sqrt/mul/min，維持確定性。
+  const r = Math.sqrt(t.x * t.x + t.y * t.y);
+  let k =
+    r < tuning.bowlInnerR
+      ? tuning.bowlKInner
+      : tuning.bowlKInner + tuning.bowlKOuter * (r - tuning.bowlInnerR);
+  const accelMag = k * r;
+  if (accelMag > tuning.bowlMaxAccel && accelMag > 0) {
+    k = (tuning.bowlMaxAccel / accelMag) * k; // 等比壓到上限
+  }
+  t.vx += -k * t.x * TICK_DT;
+  t.vy += -k * t.y * TICK_DT;
   const keep = 1 - tuning.dragPerTick;
   t.vx *= keep;
   t.vy *= keep;

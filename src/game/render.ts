@@ -7,6 +7,7 @@
 import type { BattleState } from '../engine/state';
 import type { HitEvent } from '../engine/physics';
 import { tuning } from '../engine/tuning';
+import { arTuning } from './ar-tuning';
 
 const COLOR = {
   bgDeep: '#0d0d10',
@@ -21,14 +22,24 @@ const COLOR = {
   iron: '#44444f',
   gold: '#c9a227',
   flame: '#f5a623',
+  flame4: '#fff0a0',
   danger: '#ff5240',
 };
 
 interface Spark {
   x: number;
   y: number;
+  vx: number; // 方向性噴射速度（世界單位/frame）
+  vy: number;
   ttl: number;
-  impact: number;
+  life: number;
+}
+
+interface Shockwave {
+  x: number;
+  y: number;
+  ttl: number;
+  max: number;
 }
 
 export class BattleRenderer {
@@ -38,8 +49,16 @@ export class BattleRenderer {
   /** 世界 1 單位（viewport 半寬）對應的像素 */
   private scale = 1;
   private sparks: Spark[] = [];
+  private shockwaves: Shockwave[] = [];
   /** 渲染側自轉角（非模擬狀態） */
   private visualAngle: [number, number] = [0, 0];
+  /** 速度感拖尾：每顆陀螺最近數幀的螢幕座標 */
+  private trails: [Array<[number, number]>, Array<[number, number]>] = [[], []];
+  /** 震屏位移（px）與彈簧速度 */
+  private shakeX = 0;
+  private shakeY = 0;
+  private shakeVX = 0;
+  private shakeVY = 0;
   private lastFrame = 0;
   /** 雙方陀螺類型（半徑查表用），battle 開始時設定 */
   topTypes: ['attack' | 'defense' | 'stamina', 'attack' | 'defense' | 'stamina'] = [
@@ -75,11 +94,53 @@ export class BattleRenderer {
     return this.scale;
   }
 
-  /** 收集本 tick 的碰撞事件（battle 迴圈在每次 step 後呼叫） */
-  addHits(events: HitEvent[]): void {
+  /**
+   * 收集本 tick 的碰撞事件並生成打擊感（火花 / 衝擊波 / 震屏）。
+   * 碰撞法線由雙方當前位置推算（render 層，不動 engine）。
+   */
+  addHits(events: HitEvent[], state: BattleState): void {
+    const p = arTuning.punch;
     for (const e of events) {
-      this.sparks.push({ x: e.x, y: e.y, ttl: 18, impact: e.impact });
+      const a = state.tops[0];
+      const b = state.tops[1];
+      let nx = b.x - a.x;
+      let ny = b.y - a.y;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len;
+      ny /= len;
+      // 切線方向（沿碰撞切線噴火花）
+      const tx = -ny;
+      const ty = nx;
+      const norm = Math.min(1, e.impact / 5);
+      const count = Math.round(4 + norm * 14);
+      for (let i = 0; i < count; i++) {
+        if (this.sparks.length >= p.maxSparks) break;
+        // 在切線兩側散開 + 一點法線分量
+        const side = i % 2 === 0 ? 1 : -1;
+        const spread = (i / count) * 0.9;
+        const speed = (0.04 + norm * 0.12) * (0.5 + spread);
+        this.sparks.push({
+          x: e.x,
+          y: e.y,
+          vx: (tx * side * (0.6 + spread) + nx * (0.3 + spread * 0.5)) * speed,
+          vy: (ty * side * (0.6 + spread) + ny * (0.3 + spread * 0.5)) * speed,
+          ttl: p.sparkLifeFrames,
+          life: p.sparkLifeFrames,
+        });
+      }
+      // 重擊：衝擊波環 + 震屏
+      if (e.impact >= arTuning.heavyHitImpact) {
+        this.shockwaves.push({ x: e.x, y: e.y, ttl: 22, max: 0.4 + norm * 0.5 });
+      }
+      this.triggerShake(e.impact, nx, ny);
     }
+  }
+
+  private triggerShake(impact: number, nx: number, ny: number): void {
+    const p = arTuning.punch;
+    const mag = Math.min(p.shakeMaxPx, impact * p.shakePxPerImpact);
+    this.shakeVX += nx * mag;
+    this.shakeVY += ny * mag;
   }
 
   private sx(x: number): number {
@@ -97,38 +158,102 @@ export class BattleRenderer {
     const dt = this.lastFrame ? Math.min(now - this.lastFrame, 100) / 1000 : 0;
     this.lastFrame = now;
 
+    // 震屏彈簧回正（位移朝 0 收斂）
+    const p = arTuning.punch;
+    this.shakeVX += -this.shakeX * p.shakeStiffness;
+    this.shakeVY += -this.shakeY * p.shakeStiffness;
+    this.shakeVX *= p.shakeDamping;
+    this.shakeVY *= p.shakeDamping;
+    this.shakeX += this.shakeVX;
+    this.shakeY += this.shakeVY;
+
+    // 背景填滿（不受震屏影響，避免露出邊）
     ctx.fillStyle = COLOR.bgDeep;
     ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(this.shakeX, this.shakeY);
 
     // 背景格線（40px 機甲藍圖感）
     ctx.strokeStyle = COLOR.grid;
     ctx.lineWidth = 1;
-    for (let gx = 0; gx <= w; gx += 40) {
+    for (let gx = -40; gx <= w + 40; gx += 40) {
       ctx.beginPath();
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, h);
+      ctx.moveTo(gx, -40);
+      ctx.lineTo(gx, h + 40);
       ctx.stroke();
     }
-    for (let gy = 0; gy <= h; gy += 40) {
+    for (let gy = -40; gy <= h + 40; gy += 40) {
       ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.lineTo(w, gy);
+      ctx.moveTo(-40, gy);
+      ctx.lineTo(w + 40, gy);
       ctx.stroke();
     }
 
     this.drawArena();
+    this.drawShockwaves();
 
     for (let i = 0 as 0 | 1; i <= 1; i = (i + 1) as 0 | 1) {
       const t = state.tops[i];
-      // 自轉視覺速度跟著 spin 比例走
       this.visualAngle[i] += dt * 14 * (t.alive ? Math.max(0.15, t.spin / t.spinMax) : 0);
       const ix = t.px + (t.x - t.px) * alpha;
       const iy = t.py + (t.y - t.py) * alpha;
+      if (t.alive) {
+        // 速度感拖尾：高速時留殘影
+        const speed = Math.hypot(t.vx, t.vy);
+        const segs = Math.min(
+          p.trailMaxSegments,
+          Math.round((speed / p.trailSpeedRef) * p.trailMaxSegments),
+        );
+        const trail = this.trails[i];
+        trail.unshift([this.sx(ix), this.sy(iy)]);
+        if (trail.length > p.trailMaxSegments) trail.pop();
+        this.drawTrail(i, segs);
+      } else {
+        this.trails[i].length = 0;
+      }
       if (t.alive || t.deadBy === 'spin') this.drawTop(ix, iy, i, t.alive, t.boostTicksLeft > 0);
       if (t.alive) this.drawEdgeIndicator(ix, iy, i);
     }
 
     this.drawSparks();
+    ctx.restore();
+  }
+
+  private drawTrail(player: 0 | 1, segs: number): void {
+    if (segs < 1) return;
+    const { ctx } = this;
+    const trail = this.trails[player];
+    const bright = player === 0 ? COLOR.p1Bright : COLOR.p2Bright;
+    const typeKey = this.topTypes[player];
+    const radiusPx = tuning.types[typeKey].radius * this.scale;
+    for (let i = 1; i <= segs && i < trail.length; i++) {
+      const [tx, ty] = trail[i];
+      ctx.save();
+      ctx.globalAlpha = 0.18 * (1 - i / (segs + 1));
+      ctx.fillStyle = bright;
+      ctx.beginPath();
+      ctx.arc(tx, ty, radiusPx * (1 - i * 0.12), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  private drawShockwaves(): void {
+    const { ctx } = this;
+    this.shockwaves = this.shockwaves.filter((s) => s.ttl-- > 0);
+    for (const s of this.shockwaves) {
+      const life = s.ttl / 22;
+      const r = (1 - life) * s.max * this.scale;
+      ctx.save();
+      ctx.globalAlpha = life * 0.6;
+      ctx.strokeStyle = COLOR.gold;
+      ctx.lineWidth = 2 + life * 2;
+      ctx.beginPath();
+      ctx.arc(this.sx(s.x), this.sy(s.y), r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private drawArena(): void {
@@ -252,18 +377,39 @@ export class BattleRenderer {
 
   private drawSparks(): void {
     const { ctx } = this;
-    this.sparks = this.sparks.filter((s) => s.ttl-- > 0);
+    const next: Spark[] = [];
     for (const s of this.sparks) {
-      const life = s.ttl / 18;
-      const r = (1 - life) * 14 + Math.min(s.impact * 3, 16);
+      s.ttl--;
+      if (s.ttl <= 0) continue;
+      // 方向性噴射 + 漸減速
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vx *= 0.9;
+      s.vy *= 0.9;
+      next.push(s);
+      const t = s.ttl / s.life;
+      const px = this.sx(s.x);
+      const py = this.sy(s.y);
       ctx.save();
-      ctx.globalAlpha = life;
-      ctx.strokeStyle = COLOR.flame;
+      ctx.globalAlpha = t;
+      ctx.strokeStyle = t > 0.5 ? COLOR.flame4 : COLOR.flame;
       ctx.lineWidth = 2;
+      // 拉成短線段（沿運動方向），更有噴射感
       ctx.beginPath();
-      ctx.arc(this.sx(s.x), this.sy(s.y), r, 0, Math.PI * 2);
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - s.vx * this.scale * 1.5, py - s.vy * this.scale * 1.5);
       ctx.stroke();
       ctx.restore();
     }
+    this.sparks = next;
+  }
+
+  /** 致勝慢動作收尾結束、或重開時清空特效 */
+  clearEffects(): void {
+    this.sparks.length = 0;
+    this.shockwaves.length = 0;
+    this.trails[0].length = 0;
+    this.trails[1].length = 0;
+    this.shakeX = this.shakeY = this.shakeVX = this.shakeVY = 0;
   }
 }

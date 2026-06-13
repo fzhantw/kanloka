@@ -60,6 +60,15 @@ export class BattleHud {
     this.boostCb = cb;
   }
 
+  /** 扣血回饋：條體閃白 + 抖動；大量扣血加陣營色餘暉（格鬥血條式） */
+  flashDamage(player: 0 | 1, amount: number): void {
+    if (amount < 1) return;
+    const el = this.fills[player];
+    el.classList.remove('hit', 'hit-big');
+    void el.offsetWidth; // 強制 reflow 以重啟動畫
+    el.classList.add(amount >= 60 ? 'hit-big' : 'hit');
+  }
+
   update(state: BattleState): void {
     for (let i = 0; i < 2; i++) {
       const t = state.tops[i];

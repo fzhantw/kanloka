@@ -4,7 +4,9 @@
  */
 
 import { tuning } from '../engine/tuning';
+import { arTuning } from './ar-tuning';
 import type { BattleState } from '../engine/state';
+import { TICK_HZ } from '../engine/fixed';
 
 interface SliderDef {
   path: string;
@@ -15,7 +17,9 @@ interface SliderDef {
 }
 
 const SLIDERS: SliderDef[] = [
-  { path: 'bowlK', label: '向心力', min: 0, max: 12, step: 0.1 },
+  { path: 'bowlInnerR', label: '內圈半徑', min: 0.1, max: 1.5, step: 0.05 },
+  { path: 'bowlKInner', label: '內圈向心', min: 0, max: 6, step: 0.1 },
+  { path: 'bowlKOuter', label: '外圈向心', min: 0, max: 8, step: 0.1 },
   { path: 'dragPerTick', label: '阻尼', min: 0, max: 0.02, step: 0.0005 },
   { path: 'restitution', label: '彈性', min: 0.1, max: 1.2, step: 0.05 },
   { path: 'collisionDamageK', label: '碰撞傷害K', min: 0, max: 80, step: 1 },
@@ -67,11 +71,17 @@ export class DebugPanel {
           <button class="dp-replay">重播上一場（同 seed）</button>
         </div>
         <canvas class="dp-chart"></canvas>
+        <div class="dp-pace">節奏：—</div>
+        <div class="dp-log"></div>
         <div class="dp-sliders"></div>
+        <div class="dp-subhead">打擊感（render）</div>
+        <div class="dp-sliders-ar"></div>
       </div>
     `;
     document.body.appendChild(this.root);
     this.chart = this.root.querySelector<HTMLCanvasElement>('.dp-chart')!;
+    this.paceEl = this.root.querySelector<HTMLElement>('.dp-pace')!;
+    this.logEl = this.root.querySelector<HTMLElement>('.dp-log')!;
     this.root.querySelector('.dp-toggle')!.addEventListener('click', () => {
       this.root.classList.toggle('collapsed');
     });
@@ -96,12 +106,62 @@ export class DebugPanel {
       });
       sliders.appendChild(row);
     }
+
+    // 打擊感滑桿（綁 arTuning.punch，render 層）
+    const arSliders = this.root.querySelector<HTMLElement>('.dp-sliders-ar')!;
+    const AR: SliderDef[] = [
+      { path: 'hitstopMaxFrames', label: '頓幀上限', min: 0, max: 10, step: 1 },
+      { path: 'shakePxPerImpact', label: '震屏強度', min: 0, max: 16, step: 0.5 },
+      { path: 'shakeMaxPx', label: '震屏上限', min: 0, max: 50, step: 1 },
+    ];
+    for (const def of AR) {
+      const row = document.createElement('label');
+      row.className = 'dp-row';
+      const val = getPath(arTuning.punch, def.path);
+      row.innerHTML = `
+        <span class="dp-label">${def.label}</span>
+        <input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${val}" />
+        <span class="dp-value">${val}</span>
+      `;
+      const input = row.querySelector('input')!;
+      const valueEl = row.querySelector<HTMLElement>('.dp-value')!;
+      input.addEventListener('input', () => {
+        const v = Number(input.value);
+        setPath(arTuning.punch, def.path, v);
+        valueEl.textContent = String(v);
+      });
+      arSliders.appendChild(row);
+    }
   }
 
-  /** 戰鬥開始時呼叫，清空曲線 */
+  private paceEl!: HTMLElement;
+  private logEl!: HTMLElement;
+  private collisionTicks: number[] = [];
+  private logLines: string[] = [];
+
+  /** 碰撞事件 log（時刻/強度/扣血），即時節奏統計 */
+  logCollision(tick: number, impact: number, dmgA: number, dmgB: number): void {
+    this.collisionTicks.push(tick);
+    const line = `${(tick / TICK_HZ).toFixed(1)}s  i=${impact.toFixed(1)}  -${Math.round(dmgA)}/${Math.round(dmgB)}`;
+    this.logLines.unshift(line);
+    if (this.logLines.length > 6) this.logLines.pop();
+    if (!this.root.classList.contains('collapsed')) {
+      this.logEl.textContent = this.logLines.join('\n');
+      const n = this.collisionTicks.length;
+      const last = n >= 2 ? (this.collisionTicks[n - 1] - this.collisionTicks[n - 2]) / TICK_HZ : 0;
+      const elapsed = (this.collisionTicks[n - 1] ?? 0) / TICK_HZ;
+      this.paceEl.textContent = `節奏：${elapsed.toFixed(1)}s · 碰撞 ${n} · 上次間隔 ${last.toFixed(2)}s`;
+    }
+  }
+
+  /** 戰鬥開始時呼叫，清空曲線與 log */
   startBattle(): void {
     this.spinLog = [[], []];
     this.spinMaxSeen = 1;
+    this.collisionTicks = [];
+    this.logLines = [];
+    if (this.logEl) this.logEl.textContent = '';
+    if (this.paceEl) this.paceEl.textContent = '節奏：—';
   }
 
   /** 每 tick 記錄雙方 spin */
