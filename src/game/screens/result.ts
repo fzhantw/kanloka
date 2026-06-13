@@ -41,7 +41,7 @@ export function showResult(
       <div class="screen result-screen">
         <div class="result-title ${titleClass}">${title}</div>
         <p class="result-how">${how}</p>
-        <div class="result-emblem ${titleClass}"></div>
+        <div class="result-emblem ${titleClass}"><canvas class="emblem-canvas" width="320" height="320"></canvas></div>
         <div class="result-stats">
           <div class="stat-line"><span>最大力道</span><strong>${Math.round(playerPower * 100)}%</strong></div>
           <div class="stat-line"><span>碰撞次數</span><strong>${outcome.collisions} 次</strong></div>
@@ -57,6 +57,7 @@ export function showResult(
         </div>
       </div>
     `;
+    drawEmblem(root.querySelector<HTMLCanvasElement>('.emblem-canvas')!, myWin, myIndex);
     root.querySelector('[data-action="again"]')!.addEventListener('click', () => resolve('again'));
     root
       .querySelector('[data-action="change"]')!
@@ -65,4 +66,43 @@ export function showResult(
       void shareCard(outcome, playerPower, myIndex);
     });
   });
+}
+
+/** 結算徽章：金屬陀螺，勝利鍍金、落敗用陣營色 */
+function drawEmblem(canvas: HTMLCanvasElement, win: boolean, myIndex: 0 | 1): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const c = canvas.width / 2;
+  const r = c * 0.78;
+  const faction = myIndex === 0 ? '#d7402b' : '#2b4b8c';
+  const accent = win ? '#ffd700' : myIndex === 0 ? '#ff6b50' : '#5b8fe8';
+  const rim = win ? '#ffd700' : faction;
+
+  const grad = ctx.createRadialGradient(c - r * 0.3, c - r * 0.3, r * 0.1, c, c, r);
+  grad.addColorStop(0, '#9999a1');
+  grad.addColorStop(0.45, '#44444f');
+  grad.addColorStop(0.8, win ? '#c9a227' : faction);
+  grad.addColorStop(1, '#1a1a1e');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.lineTo(c + Math.cos(a) * r * 0.62, c + Math.sin(a) * r * 0.62);
+    ctx.stroke();
+  }
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(c, c, r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
 }

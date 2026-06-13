@@ -735,15 +735,19 @@ body {
 .result-emblem {
   width: 160px;
   height: 160px;
-  border-radius: var(--radius-2xl);
-  background: radial-gradient(circle at 35% 30%, #55555f, var(--klk-iron-1) 60%, var(--klk-black));
-  border: 2px solid var(--color-track);
   margin: var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.result-emblem.win {
-  border-color: var(--color-victory);
-  box-shadow: var(--glow-victory);
+.emblem-canvas {
+  width: 160px;
+  height: 160px;
+}
+
+.result-emblem.win .emblem-canvas {
+  filter: drop-shadow(0 0 16px var(--klk-gold));
 }
 
 .result-stats {
